@@ -7,16 +7,23 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
+    "client:dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5173",
     "check": "node --check server.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@vitejs/plugin-react": "^6.0.1",
     "better-sqlite3": "^11.9.1",
     "compression": "^1.7.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "helmet": "^8.0.0"
+    "helmet": "^8.0.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "vite": "^8.0.10"
   }
 }

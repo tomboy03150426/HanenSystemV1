@@ -657,13 +657,27 @@ function renderPatientForm() {
 
 function renderPatientRow(record, session) {
   return `
-    <tr data-session-index="${session.index}">
-      <td>${session.index}</td>
-      <td><div class="readonly-field">${escapeHtml(session.date || "待安排")}</div></td>
-      <td><div class="readonly-field">${escapeHtml(formatPaymentStatus(session.paymentStatus))}</div></td>
-      <td>${renderPatientConcernFields(record.treatmentType, session)}</td>
-      <td class="signature-cell">${renderSignatureCell(session)}</td>
-    </tr>
+    <article class="patient-session-card" data-session-index="${session.index}">
+      <header class="patient-session-head">
+        <div>
+          <span class="section-label">Session ${session.index}</span>
+          <h3>第 ${session.index} 次填寫</h3>
+        </div>
+        <div class="patient-session-meta">
+          <span class="pill">${escapeHtml(session.date || "待安排")}</span>
+          <span class="pill">${escapeHtml(formatPaymentStatus(session.paymentStatus))}</span>
+        </div>
+      </header>
+      <div class="patient-session-workspace">
+        <div class="patient-session-fields">
+          ${renderPatientConcernFields(record.treatmentType, session)}
+        </div>
+        <div class="signature-cell patient-signature-panel">
+          <span class="scale-label">客人簽名</span>
+          ${renderSignatureCell(session)}
+        </div>
+      </div>
+    </article>
   `;
 }
 
@@ -726,7 +740,7 @@ function renderSignatureCell(session) {
 }
 
 function bindPatientSessionInputs(record) {
-  elements.sessionTableBody.querySelectorAll("tr").forEach((row) => {
+  elements.sessionTableBody.querySelectorAll(".patient-session-card").forEach((row) => {
     const sessionIndex = Number(row.dataset.sessionIndex) - 1;
     const session = record.sessions[sessionIndex];
 
@@ -981,6 +995,7 @@ function renderStaffDashboard() {
   }
   renderStaffStats();
   renderStaffSessionSummary();
+  renderAnalyticsPanel();
 
   if (!isStaffLoggedIn()) {
     renderStaffWorkReminder(null);
@@ -3066,3 +3081,97 @@ function createSignaturePad(canvas) {
     }
   };
 }
+
+(() => {
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const animatedSelector = [
+    ".panel",
+    ".stat-card",
+    ".record-item",
+    ".detail-card",
+    ".meta-card",
+    ".share-card",
+    ".patient-active-banner",
+    ".patient-login-card",
+    ".table-wrap",
+    ".history-card",
+    ".placeholder-state"
+  ].join(",");
+
+  let observer = null;
+
+  function syncMotionPreference() {
+    document.documentElement.classList.toggle("reduce-motion", motionQuery.matches);
+  }
+
+  function ensureObserver() {
+    if (observer || motionQuery.matches) return observer;
+    observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
+    );
+    return observer;
+  }
+
+  function refreshMotion() {
+    syncMotionPreference();
+    const candidates = document.querySelectorAll(animatedSelector);
+    candidates.forEach((node, index) => {
+      if (node.dataset.animateBound === "true") return;
+      node.dataset.animate = "";
+      node.dataset.animateBound = "true";
+      node.style.transitionDelay = `${Math.min(index * 18, 180)}ms`;
+      if (motionQuery.matches) {
+        node.classList.add("is-visible");
+        return;
+      }
+      ensureObserver()?.observe(node);
+    });
+  }
+
+  const originalRenderAll = renderAll;
+  renderAll = function enhancedRenderAll(...args) {
+    const result = originalRenderAll.apply(this, args);
+    requestAnimationFrame(refreshMotion);
+    return result;
+  };
+
+  const originalRenderReceptionQueue = renderReceptionQueue;
+  renderReceptionQueue = function enhancedRenderReceptionQueue(...args) {
+    const result = originalRenderReceptionQueue.apply(this, args);
+    requestAnimationFrame(refreshMotion);
+    return result;
+  };
+
+  const originalRenderStaffDashboard = renderStaffDashboard;
+  renderStaffDashboard = function enhancedRenderStaffDashboard(...args) {
+    const result = originalRenderStaffDashboard.apply(this, args);
+    requestAnimationFrame(refreshMotion);
+    return result;
+  };
+
+  document.addEventListener("click", (event) => {
+    const copyButton = event.target.closest(".copy-chip");
+    if (!copyButton) return;
+    copyButton.classList.add("is-copied");
+    window.setTimeout(() => copyButton.classList.remove("is-copied"), 900);
+  });
+
+  motionQuery.addEventListener?.("change", () => {
+    observer?.disconnect();
+    observer = null;
+    document.querySelectorAll("[data-animate]").forEach((node) => {
+      node.classList.remove("is-visible");
+      delete node.dataset.animateBound;
+    });
+    refreshMotion();
+  });
+
+  requestAnimationFrame(refreshMotion);
+})();

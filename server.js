@@ -13,6 +13,7 @@ const app = express();
 const PORT = Number(process.env.PORT || 4173);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_PATH = process.env.DB_PATH || path.join(DATA_DIR, "hanen.sqlite");
+const DIST_DIR = path.join(__dirname, "dist");
 const SESSION_TTL_MS = Number(process.env.SESSION_TTL_MS || 1000 * 60 * 60 * 12);
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -31,8 +32,14 @@ app.use(
 app.use(compression());
 app.use(express.json({ limit: "15mb" }));
 app.use("/assets", express.static(path.join(__dirname, "assets"), { dotfiles: "deny", maxAge: "1h" }));
+if (fs.existsSync(DIST_DIR)) {
+  app.use(express.static(DIST_DIR, { dotfiles: "deny", maxAge: "1h" }));
+}
 app.get(["/", "/index.html"], (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  const entryPath = fs.existsSync(path.join(DIST_DIR, "index.html"))
+    ? path.join(DIST_DIR, "index.html")
+    : path.join(__dirname, "index.html");
+  res.sendFile(entryPath);
 });
 app.get(["/styles.css", "/app.js", "/vendor-qrcode.min.js"], (req, res) => {
   res.sendFile(path.join(__dirname, req.path.slice(1)));
@@ -145,7 +152,10 @@ app.put("/api/patient/records/:token", (req, res) => {
 });
 
 app.get("*", (req, res) => {
-  res.sendFile(path.join(__dirname, "index.html"));
+  const entryPath = fs.existsSync(path.join(DIST_DIR, "index.html"))
+    ? path.join(DIST_DIR, "index.html")
+    : path.join(__dirname, "index.html");
+  res.sendFile(entryPath);
 });
 
 app.use((err, req, res, next) => {

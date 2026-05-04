@@ -4,15 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>涵恩婦產科診所 自費療程紀錄系統</title>
-    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <template id="legacy-hanen-ui">
     <div class="shell">
       <header class="topbar">
         <div class="brand">
-          <div class="brand-mark brand-photo-mark" aria-hidden="true">
-            <img src="assets/hanen-logo.jpg" alt="" />
-          </div>
           <div>
             <p class="eyebrow">Han En Obstetrics and Gynecology Clinic</p>
             <h1>涵恩婦產科診所</h1>
@@ -180,20 +179,7 @@
               <form id="patient-form" class="hidden">
                 <div class="meta-cards" id="patient-meta-cards"></div>
 
-                <div class="table-wrap">
-                  <table class="therapy-table">
-                    <thead>
-                      <tr>
-                        <th>次數</th>
-                        <th>日期</th>
-                        <th>單次付款狀態</th>
-                        <th>目前困擾</th>
-                        <th>客人簽名</th>
-                      </tr>
-                    </thead>
-                    <tbody id="session-table-body"></tbody>
-                  </table>
-                </div>
+                <div class="patient-session-board" id="session-table-body"></div>
 
                 <div class="summary-bar">
                   <div>
@@ -302,6 +288,8 @@
                 </div>
               </div>
 
+              <section class="analytics-panel" id="analytics-panel"></section>
+
               <div class="staff-section-divider" aria-hidden="true"></div>
 
               <div class="record-list-tools">
@@ -343,7 +331,6 @@
       </div>
     </div>
 
-    <script src="vendor-qrcode.min.js"></script>
-    <script src="app.js"></script>
+    </template>
   </body>
 </html>
